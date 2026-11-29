@@ -1,4 +1,3 @@
-
 const $ = id => document.getElementById(id);
 
 const EVENTS = {
@@ -26,25 +25,68 @@ const EVENTS = {
   }
 };
 
+const KPL_DISH_EXAMPLES = {
+  protein: [
+    'Baked ham',
+    'Roasted turkey',
+    'Fried chicken',
+    'Smothered pork chops',
+    'Roast beef',
+    'Fried fish'
+  ],
+  starch: [
+    'Baked macaroni and cheese',
+    'Candied yams',
+    'Mashed potatoes',
+    'Seasoned rice',
+    'Rice and gravy'
+  ],
+  vegetable: [
+    'Collard greens',
+    'String beans',
+    'Southern-style cabbage',
+    'Mustard greens',
+    'Turnip greens',
+    'Buttered corn'
+  ],
+  fruit: [
+    'Fresh fruit platter',
+    'Fruit salad',
+    'Sliced pineapple',
+    'Grapes',
+    'Strawberries',
+    'Mixed berries'
+  ],
+  side: [
+    'Cornbread dressing',
+    'Cornbread',
+    'Deviled eggs',
+    'Potato salad',
+    'Dinner rolls',
+    'Black-eyed peas',
+    'Pasta salad',
+    'Cranberry sauce'
+  ]
+};
+
 const eventId =
   new URLSearchParams(location.search).get('eventId') ||
   'vsu-holiday-2026';
 
 const event = EVENTS[eventId];
+const isKpl = eventId === 'kpl-holiday-2026';
+
 let latest = [];
-const isKpl = eventId === "kpl-holiday-2026";
-const KPL_DISH_EXAMPLES = {
-  protein: 'Baked ham, roasted turkey, fried chicken, smothered chicken, roast beef, fried fish',
-  starch: 'Baked macaroni & cheese, candied yams, cornbread dressing, mashed potatoes, seasoned rice, potato salad',
-  vegetable: 'Collard greens, string beans, cabbage, mustard greens, turnip greens, buttered corn',
-  fruit: 'Fresh fruit trays, fruit salad, pineapple, grapes, strawberries, mixed berries',
-  side: 'Deviled eggs, cornbread, dinner rolls, black-eyed peas, lima beans, pasta salad, cranberry sauce'
-};
 
 const el = (tag, cls, txt) => {
   const x = document.createElement(tag);
+
   if (cls) x.className = cls;
-  if (txt !== undefined) x.textContent = String(txt);
+
+  if (txt !== undefined) {
+    x.textContent = String(txt);
+  }
+
   return x;
 };
 
@@ -52,6 +94,7 @@ function applyEvent() {
   if (!event) {
     document.querySelector('main').textContent =
       'Event not found. Please check your event link.';
+
     return false;
   }
 
@@ -63,12 +106,25 @@ function applyEvent() {
   header.querySelector('.eyebrow').textContent =
     event.organization;
 
-  header.querySelector('h1').textContent = event.title;
-  if (paragraphs[0]) paragraphs[0].textContent = event.subtitle;
-  if (paragraphs[1]) paragraphs[1].replaceChildren(el('strong', '', event.date));
-  if (paragraphs[2]) paragraphs[2].textContent = event.location;
+  header.querySelector('h1').textContent =
+    event.title;
+
+  if (paragraphs[0]) {
+    paragraphs[0].textContent = event.subtitle;
+  }
+
+  if (paragraphs[1]) {
+    paragraphs[1].replaceChildren(
+      el('strong', '', event.date)
+    );
+  }
+
+  if (paragraphs[2]) {
+    paragraphs[2].textContent = event.location;
+  }
 
   header.style.backgroundColor = event.primary;
+
   header.style.borderBottom =
     `6px solid ${event.secondary}`;
 
@@ -76,20 +132,40 @@ function applyEvent() {
     document.querySelector('#needs')
       .parentElement.querySelector('p.hint');
 
-  intro.textContent =
-    `We're planning for ${event.attendees} attendees. ` +
-    'These counts show approved contributors, not servings. ' +
-    'More contributors are always welcome; pending signups ' +
-    'are shown separately.';
+  if (isKpl) {
+    intro.textContent =
+      'Drinks are provided by the Chapter and desserts ' +
+      'are provided by the host. Below are traditional ' +
+      'holiday meal suggestions to help you plan your ' +
+      'contribution. Other dishes are welcome!';
+  } else {
+    intro.textContent =
+      `We're planning for ${event.attendees} attendees. ` +
+      'These counts show approved contributors, not servings. ' +
+      'More contributors are always welcome; pending signups ' +
+      'are shown separately.';
+  }
 
-  $('servings').value = isKpl ? '' : String(event.attendees);
-  const servingHint = document.querySelector('#servings')?.nextElementSibling;
-  if (isKpl) intro.textContent = 'Beverages are provided by the Chapter and desserts by the host. Below are suggested dishes to help you plan your contribution. Other dishes are welcome!';
-  if (servingHint && isKpl) servingHint.textContent = 'Enter the number of portions you plan to bring.';
-  else if (servingHint) servingHint.textContent = `${event.attendees} is a planning suggestion, not a requirement. Coordinate quantities based on your dish.`;
+  $('servings').value =
+    isKpl ? '' : String(event.attendees);
+
+  const servingHint =
+    document.querySelector('#servings')?.nextElementSibling;
+
+  if (servingHint && isKpl) {
+    servingHint.textContent =
+      'Enter the number of portions you plan to bring.';
+  } else if (servingHint) {
+    servingHint.textContent =
+      `${event.attendees} is a planning suggestion, ` +
+      'not a requirement. Coordinate quantities based on your dish.';
+  }
 
   const footer = document.querySelector('footer');
-  if (footer) footer.textContent = event.footer;
+
+  if (footer) {
+    footer.textContent = event.footer;
+  }
 
   const adminLink =
     document.querySelector('a[href="/admin.html"]');
@@ -99,11 +175,22 @@ function applyEvent() {
       `/admin.html?eventId=${encodeURIComponent(eventId)}`;
   }
 
-  if (eventId === 'kpl-holiday-2026') {
+  if (isKpl) {
     const note = document.querySelector('.note');
-    if (note) note.textContent = 'Questions? Contact your chapter event organizer.';
-    const verification = document.querySelector('#signup')?.previousElementSibling;
-    if (verification) verification.textContent = 'Your signup will be reviewed by the chapter organizer. You will receive a text to confirm before approval.';
+
+    if (note) {
+      note.textContent =
+        'Questions? Contact your chapter event organizer.';
+    }
+
+    const verification =
+      document.querySelector('#signup')?.previousElementSibling;
+
+    if (verification) {
+      verification.textContent =
+        'Your signup will be reviewed by the chapter organizer. ' +
+        'You will receive a text to confirm before approval.';
+    }
   }
 
   return true;
@@ -116,21 +203,80 @@ async function load() {
       { cache: 'no-store' }
     );
 
-    if (!r.ok) throw Error('Unable to load');
+    if (!r.ok) {
+      throw Error('Unable to load');
+    }
 
     const d = await r.json();
-    latest = d.categories.filter(c => !isKpl || !['drink','dessert'].includes(c.id));
+
+    latest = d.categories.filter(
+      c => !isKpl || !['drink', 'dessert'].includes(c.id)
+    );
 
     const needs = $('needs');
+
     needs.replaceChildren();
 
     for (const c of latest) {
+
+      // KPL: Food suggestions and actual contribution counts.
+      // No targets, shortage indicators or progress bars.
+
       if (isKpl) {
         const box = el('div', 'card');
-        box.append(el('strong', '', `${c.icon} ${c.name}`), el('p', 'hint', `Examples: ${KPL_DISH_EXAMPLES[c.id] || 'Other dishes welcome'}.`), el('div', 'metric', `${c.approved} contributor(s) confirmed`), el('div', 'hint', `${c.pending} contributor(s) pending`));
+
+        box.append(
+          el('strong', '', `${c.icon} ${c.name}`)
+        );
+
+        const examples =
+          KPL_DISH_EXAMPLES[c.id] || [];
+
+        const examplesBox = el('div', 'hint');
+
+        examplesBox.style.marginTop = '10px';
+        examplesBox.style.marginBottom = '12px';
+        examplesBox.style.lineHeight = '1.6';
+
+        examplesBox.append(
+          el('strong', '', 'Suggested dishes:')
+        );
+
+        const dishList = el('ul', '');
+
+        dishList.style.paddingLeft = '20px';
+        dishList.style.marginTop = '6px';
+        dishList.style.marginBottom = '10px';
+
+        for (const dish of examples) {
+          dishList.append(
+            el('li', '', dish)
+          );
+        }
+
+        examplesBox.append(dishList);
+
+        box.append(
+          examplesBox,
+          el(
+            'div',
+            'metric',
+            `${c.approved} contributor(s) confirmed`
+          ),
+          el(
+            'div',
+            'hint',
+            `${c.pending} contributor(s) pending`
+          )
+        );
+
         needs.append(box);
+
         continue;
       }
+
+      // VSU: Preserve contributor targets and progress bars.
+
       const box = el('div', 'card');
       const top = el('div', 'cat-title');
 
@@ -140,9 +286,11 @@ async function load() {
           'span',
           'status' + (c.shortage === 0 ? ' done' : ''),
           c.shortage === 0
-            ? (c.approved > c.target
-                ? `${c.approved - c.target} extra contributors`
-                : 'Goal met')
+            ? (
+                c.approved > c.target
+                  ? `${c.approved - c.target} extra contributors`
+                  : 'Goal met'
+              )
             : `Need ${c.shortage}`
         )
       );
@@ -157,6 +305,7 @@ async function load() {
       );
 
       const track = el('div', 'track');
+
       const fill = el(
         'div',
         'fill' + (c.shortage === 0 ? ' done' : '')
@@ -169,13 +318,20 @@ async function load() {
 
       box.append(
         track,
-        el('div', 'hint', `${c.pending} contributor(s) pending`)
+        el(
+          'div',
+          'hint',
+          `${c.pending} contributor(s) pending`
+        )
       );
 
       needs.append(box);
     }
 
+    // Confirmed contributions
+
     const list = $('contributions');
+
     list.replaceChildren();
 
     if (!d.contributions.length) {
@@ -208,6 +364,8 @@ async function load() {
       list.append(item);
     }
 
+    // Populate category selection dropdown.
+
     const sel = $('category');
     const old = sel.value;
 
@@ -215,14 +373,20 @@ async function load() {
       new Option('Choose category', '')
     );
 
-    for (const c of [...latest].sort(
-      (a, b) => b.shortage - a.shortage
-    )) {
-      const status = isKpl ? '' : c.shortage
-        ? ` — NEED ${c.shortage}`
-        : c.approved > c.target
-          ? ' — Above goal'
-          : ' — Goal met';
+    const sortedCategories = isKpl
+      ? [...latest]
+      : [...latest].sort(
+          (a, b) => b.shortage - a.shortage
+        );
+
+    for (const c of sortedCategories) {
+      const status = isKpl
+        ? ''
+        : c.shortage
+          ? ` — NEED ${c.shortage}`
+          : c.approved > c.target
+            ? ' — Above goal'
+            : ' — Goal met';
 
       sel.add(
         new Option(`${c.name}${status}`, c.id)
@@ -230,6 +394,7 @@ async function load() {
     }
 
     sel.value = old;
+
     tip();
 
   } catch (e) {
@@ -238,6 +403,8 @@ async function load() {
 
     $('contributions').textContent =
       'Unable to load contributions.';
+
+    console.error('Potluck load error:', e);
   }
 }
 
@@ -246,7 +413,35 @@ function tip() {
     x => x.id === $('category').value
   );
 
-  if (isKpl) { $('categoryTip').textContent = c ? `Examples: ${KPL_DISH_EXAMPLES[c.id] || 'Other dishes welcome'}. Other dishes are welcome!` : ''; return; }
+  // KPL: Show relevant suggestions when a category is selected.
+
+  if (isKpl) {
+    if (!c) {
+      $('categoryTip').textContent = '';
+
+      $('dish').placeholder = 'Enter the dish you plan to bring';
+
+      return;
+    }
+
+    const examples = KPL_DISH_EXAMPLES[c.id] || [];
+
+    $('categoryTip').textContent =
+      examples.length
+        ? `Suggested dishes: ${examples.join(', ')}. ` +
+          'Other dishes are welcome!'
+        : 'Contributions are welcome.';
+
+    $('dish').placeholder =
+      examples.length
+        ? `e.g., ${examples[0]}`
+        : 'Enter the dish you plan to bring';
+
+    return;
+  }
+
+  // VSU: Preserve existing contribution guidance.
+
   $('categoryTip').textContent = !c
     ? ''
     : c.shortage
@@ -269,6 +464,7 @@ if (applyEvent()) {
     const message = $('formMessage');
 
     button.disabled = true;
+
     message.textContent = 'Submitting…';
     message.className = '';
 
@@ -301,6 +497,7 @@ if (applyEvent()) {
       }
 
       payload.email = email;
+
       payload.phone =
         `${digits.slice(0, 3)}-` +
         `${digits.slice(3, 6)}-` +
@@ -324,13 +521,16 @@ if (applyEvent()) {
       }
 
       message.className = 'ok';
+
       message.textContent =
         'Contribution received! Pending organizer verification.';
 
       $('category').value = '';
       $('dish').value = '';
       $('notes').value = '';
-      $('servings').value = isKpl ? '' : String(event.attendees);
+
+      $('servings').value =
+        isKpl ? '' : String(event.attendees);
 
       await load();
 
