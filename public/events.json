@@ -21,14 +21,36 @@
       "title": "Kappa Phi Lambda Holiday Dinner",
       "subtitle": "Holiday Dinner 2026",
       "date": "2026-12-19",
-      "startTime": "17:00",
-      "endTime": "21:00",
-      "location": "The Sheppard's Home",
+      "startTime": "18:00",
+      "endTime": "22:00",
+      "location": "The Shepherd's Home",
       "expectedAttendees": 50,
       "theme": {
         "primary": "#111111",
         "secondary": "#C5A253"
-      }
+      },
+      "foodCategories": [
+        {
+          "id": "protein",
+          "name": "Protein / Main Dish"
+        },
+        {
+          "id": "starch",
+          "name": "Starches"
+        },
+        {
+          "id": "vegetable",
+          "name": "Vegetables"
+        },
+        {
+          "id": "fruit",
+          "name": "Fruit"
+        },
+        {
+          "id": "side",
+          "name": "Other Sides"
+        }
+      ]
     }
   ],
   "foodCategories": [

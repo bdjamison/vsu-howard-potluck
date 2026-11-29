@@ -17,8 +17,8 @@ const EVENTS = {
     organization: 'ALPHA PHI ALPHA FRATERNITY, INC. • KAPPA PHI LAMBDA CHAPTER',
     title: 'KAPPA PHI LAMBDA',
     subtitle: 'Holiday Dinner 2026',
-    date: 'Saturday, December 19 • 5:00–9:00 PM',
-    location: "The Sheppard's Home — Detailed address shared privately",
+    date: 'Saturday, December 19 • 6:00–10:00 PM',
+    location: "The Shepherd's Home — Detailed address shared privately",
     attendees: 50,
     primary: '#111111',
     secondary: '#C5A253',
@@ -32,6 +32,7 @@ const eventId =
 
 const event = EVENTS[eventId];
 let latest = [];
+const isKpl = eventId === "kpl-holiday-2026";
 
 const el = (tag, cls, txt) => {
   const x = document.createElement(tag);
@@ -74,9 +75,11 @@ function applyEvent() {
     'More contributors are always welcome; pending signups ' +
     'are shown separately.';
 
-  $('servings').value = String(event.attendees);
+  $('servings').value = isKpl ? '' : String(event.attendees);
   const servingHint = document.querySelector('#servings')?.nextElementSibling;
-  if (servingHint) servingHint.textContent = `${event.attendees} is a planning suggestion, not a requirement. Coordinate quantities based on your dish.`;
+  if (isKpl) intro.textContent = 'Drinks and desserts are provided. Choose a dish below; confirmed and pending contributions are shown for planning.';
+  if (servingHint && isKpl) servingHint.textContent = 'Enter the number of portions you plan to bring.';
+  else if (servingHint) servingHint.textContent = `${event.attendees} is a planning suggestion, not a requirement. Coordinate quantities based on your dish.`;
 
   const footer = document.querySelector('footer');
   if (footer) footer.textContent = event.footer;
@@ -109,12 +112,18 @@ async function load() {
     if (!r.ok) throw Error('Unable to load');
 
     const d = await r.json();
-    latest = d.categories;
+    latest = d.categories.filter(c => !isKpl || !['drink','dessert'].includes(c.id));
 
     const needs = $('needs');
     needs.replaceChildren();
 
-    for (const c of d.categories) {
+    for (const c of latest) {
+      if (isKpl) {
+        const box = el('div', 'card');
+        box.append(el('strong', '', `${c.icon} ${c.name}`), el('div', 'metric', `${c.approved} contributor(s) confirmed`), el('div', 'hint', `${c.pending} contributor(s) pending`));
+        needs.append(box);
+        continue;
+      }
       const box = el('div', 'card');
       const top = el('div', 'cat-title');
 
@@ -199,10 +208,10 @@ async function load() {
       new Option('Choose category', '')
     );
 
-    for (const c of [...d.categories].sort(
+    for (const c of [...latest].sort(
       (a, b) => b.shortage - a.shortage
     )) {
-      const status = c.shortage
+      const status = isKpl ? '' : c.shortage
         ? ` — NEED ${c.shortage}`
         : c.approved > c.target
           ? ' — Above goal'
@@ -230,6 +239,7 @@ function tip() {
     x => x.id === $('category').value
   );
 
+  if (isKpl) { $('categoryTip').textContent = c ? 'Contributions welcome.' : ''; return; }
   $('categoryTip').textContent = !c
     ? ''
     : c.shortage
@@ -313,7 +323,7 @@ if (applyEvent()) {
       $('category').value = '';
       $('dish').value = '';
       $('notes').value = '';
-      $('servings').value = String(event.attendees);
+      $('servings').value = isKpl ? '' : String(event.attendees);
 
       await load();
 

@@ -214,7 +214,7 @@ async function list(req){
 
     return json({
       eventId,
-      categories:summarize(rows),
+      categories:summarize(rows,eventId),
       guests:getEventPartitions(eventId).guests,
       contributions:rows
         .filter(r=>r.status==='approved')
@@ -245,8 +245,8 @@ async function signup(req){
 
     if(raw.website)return json({ok:true});
 
-    const data=validate(raw);
     const eventId=getRequestEvent(req);
+    const data=validate(raw,eventId);
     const {partition,guestPartition}=getEventPartitions(eventId);
     const c=await setup();
 
