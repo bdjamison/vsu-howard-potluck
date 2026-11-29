@@ -1,4 +1,3 @@
-
 const $ = id => document.getElementById(id);
 
 const EVENTS = {
@@ -271,6 +270,7 @@ function render() {
 
     records.append(box);
   }
+
 }
 
 async function decide(row, action, textConfirmed = false) {
@@ -422,6 +422,13 @@ function renderOverview(rows) {
   food.replaceChildren();
 
   for (const c of data.categories || []) {
+    if (eventId === 'kpl-holiday-2026') {
+      if (['drink','dessert'].includes(c.id)) continue;
+      const card = el('div','food-category');
+      card.append(el('strong','',`${c.icon || ''} ${c.name}`),el('p','',`${c.approved} approved contributor(s) • ${c.pending} pending`),el('p','hint',`${c.approvedServings || 0} approved portions • ${c.pendingServings || 0} pending portions`));
+      food.append(card);
+      continue;
+    }
     const a = Number(c.approved) || 0;
     const p = Number(c.pending) || 0;
     const t = Number(c.target) || 0;
