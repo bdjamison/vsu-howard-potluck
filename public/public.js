@@ -262,7 +262,12 @@ async function load() {
           : ' — Goal met';
 
       sel.add(
-        new Option(`${c.name}${status}`, c.id)
+        new Option(
+          isKpl && KPL_DISH_EXAMPLES[c.id]
+            ? `${c.name} — ${KPL_DISH_EXAMPLES[c.id]}`
+            : `${c.name}${status}`,
+          c.id
+        )
       );
     }
 
