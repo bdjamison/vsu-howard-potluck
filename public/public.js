@@ -84,7 +84,37 @@ function applyEvent() {
 
   $('servings').value = isKpl ? '' : String(event.attendees);
   const servingHint = document.querySelector('#servings')?.nextElementSibling;
-  if (isKpl) intro.textContent = 'Beverages are provided by the Chapter and desserts by the host. Below are suggested dishes to help you plan your contribution. Other dishes are welcome!';
+  if (isKpl) {
+    intro.textContent = 'Need inspiration? Here are some traditional holiday favorites. Other prepared dishes are always welcome!';
+    const banner = el('div', '');
+    Object.assign(banner.style, {background:'#151515',color:'#fff',border:'1px solid #C5A253',borderRadius:'12px',padding:'16px',margin:'12px 0'});
+    const label = el('strong','','A MESSAGE FROM BROTHER SHEPHERD');
+    Object.assign(label.style,{color:'#E5BD65',fontSize:'12px',letterSpacing:'.06em'});
+    const headline = el('h3','','Come hungry. Bring a dish. Enjoy the fellowship!');
+    headline.style.margin='8px 0';
+    const message = el('p','','Our holiday dinner is always well attended, and people will be hungry! Brothers and guests are strongly encouraged to bring a prepared dish to share. Let’s make sure we have plenty of food for everyone.');
+    message.style.margin='0 0 12px';
+    const celebration = el('div','');
+    Object.assign(celebration.style,{display:'flex',flexWrap:'wrap',alignItems:'center',gap:'16px',borderTop:'1px solid #806B37',paddingTop:'12px'});
+    const stat = el('div','');
+    Object.assign(stat.style,{textAlign:'center',minWidth:'105px',color:'#E5BD65'});
+    const count = el('div','','—'); count.id='kplUniqueCount';
+    Object.assign(count.style,{fontSize:'38px',fontWeight:'800',lineHeight:'1.1'});
+    const countLabel=el('div','','CONFIRMED CONTRIBUTORS'); countLabel.style.fontSize='10px';
+    stat.append(count,countLabel);
+    const encouragement=el('div',''); encouragement.style.flex='1 1 180px';
+    const cheer=el('strong','','🎉 Brothers & Guests Stepping Up!');
+    const detail=el('div','','Loading confirmed contributions…'); detail.id='kplUniqueMessage'; detail.style.marginTop='4px';
+    encouragement.append(cheer,detail); celebration.append(stat,encouragement);
+    banner.append(label,headline,message,celebration);
+    const sponsors=el('div','');
+    Object.assign(sponsors.style,{display:'grid',gridTemplateColumns:'repeat(auto-fit,minmax(min(100%, 180px),1fr))',gap:'8px',marginBottom:'12px'});
+    for(const [heading,description] of [['🥤 Beverages Covered','Courtesy of the Chapter'],['🍰 Desserts Covered','Sponsored by a local baker']]) {
+      const tile=el('div',''); Object.assign(tile.style,{border:'1px solid #C5A253',borderRadius:'9px',padding:'10px 12px'});
+      tile.append(el('strong','',heading),el('div','hint',description)); sponsors.append(tile);
+    }
+    intro.before(banner,sponsors);
+  }
   if (servingHint && isKpl) servingHint.textContent = 'Enter the number of portions you plan to bring.';
   else if (servingHint) servingHint.textContent = `${event.attendees} is a planning suggestion, not a requirement. Coordinate quantities based on your dish.`;
 
@@ -121,13 +151,20 @@ async function load() {
     const d = await r.json();
     latest = d.categories.filter(c => !isKpl || !['drink','dessert'].includes(c.id));
 
+    if (isKpl) {
+      const n=d.uniqueConfirmedContributors;
+      $('kplUniqueCount').textContent=Number.isInteger(n)&&n>=0?String(n):'—';
+      $('kplUniqueMessage').textContent=Number.isInteger(n)&&n>=0
+        ? (n===0?'Be among the first to bring a dish! Jump in and help make this a holiday dinner to remember.':'Thank you to everyone bringing a dish! Haven’t signed up yet? Jump in and help make this a holiday dinner to remember!')
+        : 'Join the celebration and sign up to bring a dish!';
+    }
     const needs = $('needs');
     needs.replaceChildren();
 
     for (const c of latest) {
       if (isKpl) {
         const box = el('div', 'card');
-        box.append(el('strong', '', `${c.icon} ${c.name}`), el('p', 'hint', `Examples: ${KPL_DISH_EXAMPLES[c.id] || 'Other dishes welcome'}.`), el('div', 'metric', `${c.approved} contributor(s) confirmed`), el('div', 'hint', `${c.pending} contributor(s) pending`));
+        box.append(el('strong', '', `${c.icon} ${c.name}`), el('p', 'hint', `Examples: ${KPL_DISH_EXAMPLES[c.id] || 'Other dishes welcome'}.`), el('div', 'metric', `${c.approved} contributor(s) confirmed`));
         needs.append(box);
         continue;
       }
@@ -233,6 +270,7 @@ async function load() {
     tip();
 
   } catch (e) {
+    if (isKpl) { $('kplUniqueCount').textContent='—'; $('kplUniqueMessage').textContent='Contributor count temporarily unavailable. Please refresh.'; }
     $('needs').textContent =
       'Unable to load food needs. Please refresh.';
 

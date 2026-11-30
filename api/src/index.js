@@ -201,6 +201,13 @@ function privateRow(r){
   };
 }
 
+function uniqueConfirmedContributors(rows){
+  return new Set(rows.filter(r=>r.status==='approved' &&
+    ['protein','starch','vegetable','fruit','side'].includes(r.category))
+    .map(r=>{const email=String(r.email||'').trim().toLowerCase();
+      return email ? guestKey(email) : (r.guestId||r.rowKey); })).size;
+}
+
 async function list(req){
   try{
     const eventId=getRequestEvent(req);
@@ -215,6 +222,7 @@ async function list(req){
     return json({
       eventId,
       categories:summarize(rows,eventId),
+      ...(eventId==='kpl-holiday-2026'?{uniqueConfirmedContributors:uniqueConfirmedContributors(rows)}:{}),
       guests:getEventPartitions(eventId).guests,
       contributions:rows
         .filter(r=>r.status==='approved')
