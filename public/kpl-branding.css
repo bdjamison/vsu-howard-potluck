@@ -4,3 +4,35 @@ body.kpl-event .kpl-branding{display:flex}
 .kpl-branding .kpl-crest{width:clamp(80px,11vw,142px);max-height:160px}
 .kpl-branding .kpl-seal{width:clamp(82px,12vw,145px);max-height:150px;background:#fff;border-radius:6px;padding:4px;box-sizing:border-box}
 @media(max-width:520px){.kpl-branding{gap:14px;margin-bottom:12px}.kpl-branding .kpl-crest{width:86px}.kpl-branding .kpl-seal{width:92px}}
+
+/* Public KPL header only. Keep original image styling and assets. */
+body.kpl-event header:has(.kpl-branding):has(+ main #needs) {
+  display:grid;
+  grid-template-columns: minmax(0,1fr) minmax(0,3fr) minmax(0,1fr);
+  grid-template-rows: repeat(5,auto);
+  align-items:center;
+  justify-items:center;
+  column-gap:clamp(12px,3vw,40px);
+  row-gap:4px;
+  padding:20px clamp(16px,5vw,80px);
+}
+body.kpl-event header:has(+ main #needs) .kpl-branding {display:contents}
+body.kpl-event header:has(+ main #needs) .kpl-crest {grid-column:1;grid-row:1 / 6}
+body.kpl-event header:has(+ main #needs) .kpl-seal {grid-column:3;grid-row:1 / 6}
+body.kpl-event header:has(+ main #needs) > .eyebrow {grid-column:2;grid-row:1;margin:0}
+body.kpl-event header:has(+ main #needs) > h1 {grid-column:2;grid-row:2;margin:0;font-size:clamp(26px,3.2vw,48px);line-height:1.12}
+body.kpl-event header:has(+ main #needs) > p {grid-column:2;margin:0;line-height:1.4}
+body.kpl-event header:has(+ main #needs) > p:nth-of-type(1) {grid-row:3}
+body.kpl-event header:has(+ main #needs) > p:nth-of-type(2) {grid-row:4}
+body.kpl-event header:has(+ main #needs) > p:nth-of-type(3) {grid-row:5}
+@media(max-width:700px){
+  body.kpl-event header:has(.kpl-branding):has(+ main #needs) {grid-template-columns:1fr 1fr;grid-template-rows:repeat(6,auto);padding:14px 12px;gap:5px 16px}
+  body.kpl-event header:has(+ main #needs) .kpl-crest {grid-column:1;grid-row:1;justify-self:end}
+  body.kpl-event header:has(+ main #needs) .kpl-seal {grid-column:2;grid-row:1;justify-self:start}
+  body.kpl-event header:has(+ main #needs) > .eyebrow {grid-column:1 / -1;grid-row:2}
+  body.kpl-event header:has(+ main #needs) > h1 {grid-column:1 / -1;grid-row:3}
+  body.kpl-event header:has(+ main #needs) > p {grid-column:1 / -1}
+  body.kpl-event header:has(+ main #needs) > p:nth-of-type(1) {grid-row:4}
+  body.kpl-event header:has(+ main #needs) > p:nth-of-type(2) {grid-row:5}
+  body.kpl-event header:has(+ main #needs) > p:nth-of-type(3) {grid-row:6}
+}
