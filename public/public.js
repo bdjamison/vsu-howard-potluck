@@ -264,7 +264,7 @@ async function load() {
       sel.add(
         new Option(
           isKpl && KPL_DISH_EXAMPLES[c.id]
-            ? `${c.name} — ${KPL_DISH_EXAMPLES[c.id]}`
+            ? `${c.name.toUpperCase()} — ${KPL_DISH_EXAMPLES[c.id]}`
             : `${c.name}${status}`,
           c.id
         )
@@ -284,12 +284,51 @@ async function load() {
   }
 }
 
+function renderKplCategoryPicker() {
+  const sel = $('category');
+  let picker = $('kplCategoryPicker');
+  if (!picker) {
+    picker = el('details');
+    picker.id = 'kplCategoryPicker';
+    picker.style.cssText = 'border:1px solid #c5a253;border-radius:10px;padding:12px;margin-bottom:8px;';
+    sel.before(picker);
+    // Keep native control available for required-field validation and keyboard use.
+    sel.style.cssText = 'position:absolute;width:1px;height:1px;opacity:0;';
+    sel.addEventListener('focus', () => picker.querySelector('summary')?.focus());
+    sel.addEventListener('invalid', () => { picker.open = true; picker.querySelector('summary')?.focus(); });
+    document.addEventListener('click', e => { if (!picker.contains(e.target)) picker.open = false; });
+    picker.addEventListener('keydown', e => { if (e.key === 'Escape') { picker.open = false; picker.querySelector('summary')?.focus(); } });
+  }
+  const summary = el('summary');
+  summary.style.cssText = 'cursor:pointer;overflow-wrap:anywhere;';
+  const chosen = latest.find(c => c.id === sel.value);
+  summary.append(el('strong', '', chosen ? chosen.name.toUpperCase() : 'Choose category'));
+  if (chosen) summary.append(document.createTextNode(' — ' + (KPL_DISH_EXAMPLES[chosen.id] || '')));
+  picker.replaceChildren(summary);
+  for (const opt of sel.options) {
+    const c = latest.find(x => x.id === opt.value);
+    const button = el('button');
+    button.type = 'button';
+    button.style.cssText = 'display:block;width:100%;text-align:left;white-space:normal;background:#fff;color:#111;border:0;border-top:1px solid #ddd;border-radius:0;padding:10px 4px;font:inherit;cursor:pointer;';
+    button.append(el('strong', '', c ? c.name.toUpperCase() : 'Choose category'));
+    if (c) button.append(document.createTextNode(' — ' + (KPL_DISH_EXAMPLES[c.id] || '')));
+    button.setAttribute('aria-pressed', String(opt.value === sel.value));
+    button.addEventListener('click', () => {
+      sel.value = opt.value;
+      sel.dispatchEvent(new Event('change', {bubbles:true}));
+      picker.open = false;
+      picker.querySelector('summary').focus();
+    });
+    picker.append(button);
+  }
+}
+
 function tip() {
   const c = latest.find(
     x => x.id === $('category').value
   );
 
-  if (isKpl) { $('categoryTip').textContent = c ? `Examples: ${KPL_DISH_EXAMPLES[c.id] || 'Other dishes welcome'}. Other dishes are welcome!` : ''; return; }
+  if (isKpl) { renderKplCategoryPicker(); $('categoryTip').textContent = c ? `Examples: ${KPL_DISH_EXAMPLES[c.id] || 'Other dishes welcome'}. Other dishes are welcome!` : ''; return; }
   $('categoryTip').textContent = !c
     ? ''
     : c.shortage
