@@ -33,6 +33,13 @@ const eventId =
 const event = EVENTS[eventId];
 let latest = [];
 const isKpl = eventId === "kpl-holiday-2026";
+const KPL_DISH_EXAMPLES = {
+  protein: 'Baked ham, roasted turkey, fried chicken, smothered chicken, roast beef, fried fish',
+  starch: 'Baked macaroni & cheese, candied yams, cornbread dressing, mashed potatoes, seasoned rice, potato salad',
+  vegetable: 'Collard greens, string beans, cabbage, mustard greens, turnip greens, buttered corn',
+  fruit: 'Fresh fruit trays, fruit salad, pineapple, grapes, strawberries, mixed berries',
+  side: 'Deviled eggs, cornbread, dinner rolls, black-eyed peas, lima beans, pasta salad, cranberry sauce'
+};
 
 const el = (tag, cls, txt) => {
   const x = document.createElement(tag);
@@ -77,7 +84,7 @@ function applyEvent() {
 
   $('servings').value = isKpl ? '' : String(event.attendees);
   const servingHint = document.querySelector('#servings')?.nextElementSibling;
-  if (isKpl) intro.textContent = 'Drinks and desserts are provided. Choose a dish below; confirmed and pending contributions are shown for planning.';
+  if (isKpl) intro.textContent = 'Beverages are provided by the Chapter and desserts by the host. Below are suggested dishes to help you plan your contribution. Other dishes are welcome!';
   if (servingHint && isKpl) servingHint.textContent = 'Enter the number of portions you plan to bring.';
   else if (servingHint) servingHint.textContent = `${event.attendees} is a planning suggestion, not a requirement. Coordinate quantities based on your dish.`;
 
@@ -120,7 +127,7 @@ async function load() {
     for (const c of latest) {
       if (isKpl) {
         const box = el('div', 'card');
-        box.append(el('strong', '', `${c.icon} ${c.name}`), el('div', 'metric', `${c.approved} contributor(s) confirmed`), el('div', 'hint', `${c.pending} contributor(s) pending`));
+        box.append(el('strong', '', `${c.icon} ${c.name}`), el('p', 'hint', `Examples: ${KPL_DISH_EXAMPLES[c.id] || 'Other dishes welcome'}.`), el('div', 'metric', `${c.approved} contributor(s) confirmed`), el('div', 'hint', `${c.pending} contributor(s) pending`));
         needs.append(box);
         continue;
       }
@@ -239,7 +246,7 @@ function tip() {
     x => x.id === $('category').value
   );
 
-  if (isKpl) { $('categoryTip').textContent = c ? 'Contributions welcome.' : ''; return; }
+  if (isKpl) { $('categoryTip').textContent = c ? `Examples: ${KPL_DISH_EXAMPLES[c.id] || 'Other dishes welcome'}. Other dishes are welcome!` : ''; return; }
   $('categoryTip').textContent = !c
     ? ''
     : c.shortage
