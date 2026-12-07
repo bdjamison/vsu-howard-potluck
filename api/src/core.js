@@ -34,12 +34,13 @@ function validate(input,eventId){
  const attendees=Number(input.attendees);
  if(name.length<2||name.length>100)throw Error('Enter a valid name');
  if(email.length>254||!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email))throw Error('Enter a valid email address');
- if(!targets(eventId).some(c=>c.id===category))throw Error('Select a valid category');
- if(dish.length<2||dish.length>160)throw Error('Enter a dish description');
- if(!Number.isInteger(servings)||servings<1||servings>500)throw Error('Servings must be between 1 and 500');
+ const rsvpOnly=eventId==='kpl-holiday-2026'&&category==='attendance-only';
+ if(!rsvpOnly&&!targets(eventId).some(c=>c.id===category))throw Error('Select a valid category');
+ if(!rsvpOnly&&(dish.length<2||dish.length>160))throw Error('Enter a dish description');
+ if(!rsvpOnly&&(!Number.isInteger(servings)||servings<1||servings>500))throw Error('Servings must be between 1 and 500');
  if(!Number.isInteger(attendees)||attendees<1||attendees>50)throw Error('Attendees must be between 1 and 50');
  const notes=String(input.notes||'').trim().slice(0,500);
- return {name,email,phone,dish,category,servings,attendees,notes};
+ return {name,email,phone,dish:rsvpOnly?'Not bringing an item':dish,category,servings:rsvpOnly?0:servings,attendees,notes};
 }
 
 module.exports={categories,targets,summarize,validate,normalizeMobile,initialGuests};

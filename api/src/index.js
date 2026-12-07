@@ -215,17 +215,17 @@ async function list(req){
     const rows=await all(c,eventId);
     const isAdmin=canManage(req,eventId);
 
-    const roster=isAdmin
+    const roster=(isAdmin||eventId==='kpl-holiday-2026')
       ? attendanceSummary(rows,await guestsFor(c,eventId))
       : [];
 
     return json({
       eventId,
       categories:summarize(rows,eventId),
-      ...(eventId==='kpl-holiday-2026'?{uniqueConfirmedContributors:uniqueConfirmedContributors(rows)}:{}),
+      ...(eventId==='kpl-holiday-2026'?{uniqueConfirmedContributors:uniqueConfirmedContributors(rows), confirmedAttendees:roster.filter(g=>g.status==='approved').reduce((n,g)=>n+g.attendees,0)}:{}),
       guests:getEventPartitions(eventId).guests,
       contributions:rows
-        .filter(r=>r.status==='approved')
+        .filter(r=>r.status==='approved' && (eventId!=='kpl-holiday-2026'||r.category!=='attendance-only'))
         .sort((a,b)=>a.createdAt.localeCompare(b.createdAt))
         .map(publicRow),
       ...(isAdmin?{

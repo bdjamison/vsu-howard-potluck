@@ -105,7 +105,8 @@ function applyEvent() {
     const encouragement=el('div',''); encouragement.style.flex='1 1 180px';
     const cheer=el('strong','','🎉 Brothers & Guests Stepping Up!');
     const detail=el('div','','Loading confirmed contributions…'); detail.id='kplUniqueMessage'; detail.style.marginTop='4px';
-    encouragement.append(cheer,detail); celebration.append(stat,encouragement);
+    encouragement.append(cheer,detail); const attendance=stat.cloneNode(true); attendance.firstChild.id='kplAttendanceCount'; attendance.lastChild.textContent='CONFIRMED ATTENDEES';
+    celebration.append(attendance,stat,encouragement);
     banner.append(label,headline,message,celebration);
     const sponsors=el('div','');
     Object.assign(sponsors.style,{display:'grid',gridTemplateColumns:'repeat(auto-fit,minmax(min(100%, 180px),1fr))',gap:'8px',marginBottom:'12px'});
@@ -152,10 +153,11 @@ async function load() {
     latest = d.categories.filter(c => !isKpl || !['drink','dessert'].includes(c.id));
 
     if (isKpl) {
+      const a=d.confirmedAttendees; $('kplAttendanceCount').textContent=Number.isInteger(a)&&a>=0?String(a):'—';
       const n=d.uniqueConfirmedContributors;
       $('kplUniqueCount').textContent=Number.isInteger(n)&&n>=0?String(n):'—';
       $('kplUniqueMessage').textContent=Number.isInteger(n)&&n>=0
-        ? (n===0?'Be among the first to bring a dish! Jump in and help make this a holiday dinner to remember.':'Thank you to everyone bringing a dish! Haven’t signed up yet? Jump in and help make this a holiday dinner to remember!')
+        ? (n===0?'Be among the first to RSVP! Everyone is welcome, whether or not you bring a dish.':'Thank you to everyone who has signed up! Haven’t registered yet? Let us know you’re coming, with or without a dish.')
         : 'Join the celebration and sign up to bring a dish!';
     }
     const needs = $('needs');
@@ -275,7 +277,7 @@ async function load() {
     tip();
 
   } catch (e) {
-    if (isKpl) { $('kplUniqueCount').textContent='—'; $('kplUniqueMessage').textContent='Contributor count temporarily unavailable. Please refresh.'; }
+    if (isKpl) { $('kplAttendanceCount').textContent='—'; $('kplUniqueCount').textContent='—'; $('kplUniqueMessage').textContent='Contributor count temporarily unavailable. Please refresh.'; }
     $('needs').textContent =
       'Unable to load food needs. Please refresh.';
 
@@ -340,7 +342,27 @@ function tip() {
         : 'Contributor goal met. More contributions are welcome!';
 }
 
+function setupRsvpChoice(){
+  const f=$('signup');
+  f.parentElement.querySelector('h2').textContent='Join Us for the Holiday Dinner!';
+  f.querySelector('p.hint').textContent='Everyone is welcome! Please RSVP even if you are not bringing a dish. Use the same email for additional dishes.';
+  const category=$('category');
+  const label=f.querySelector('label[for=category]');
+  const end=$('servings').nextElementSibling;
+  const fields=el('div');
+  label.before(fields);
+  let node=fields.nextElementSibling;
+  while(node){const next=node.nextElementSibling;fields.append(node);if(node===end)break;node=next;}
+  const prompt=el('label','','Will you be bringing a dish? *');prompt.htmlFor='kplRsvpChoice';
+  const choice=el('select');choice.id='kplRsvpChoice';choice.required=true;
+  choice.add(new Option('Choose an option',''));choice.add(new Option("I'm bringing a dish",'food'));choice.add(new Option('Not bringing an item','none'));
+  fields.before(prompt,choice);
+  const update=()=>{const show=choice.value==='food';fields.hidden=!show;for(const x of [category,$('dish'),$('servings')]){x.disabled=!show;x.required=show;}};
+  choice.addEventListener('change',update);update();
+  f.querySelector('button[type=submit]').textContent='Submit My RSVP';
+}
 if (applyEvent()) {
+  if(isKpl)setupRsvpChoice();
   $('category').addEventListener('change', tip);
 
   $('signup').addEventListener('submit', async e => {
@@ -382,6 +404,7 @@ if (applyEvent()) {
         throw Error('Enter a valid 10-digit U.S. mobile number');
       }
 
+      if(isKpl && $('kplRsvpChoice').value==='none'){payload.category='attendance-only';payload.dish='Not bringing an item';payload.servings=0;}
       payload.email = email;
       payload.phone =
         `${digits.slice(0, 3)}-` +
@@ -407,7 +430,7 @@ if (applyEvent()) {
 
       message.className = 'ok';
       message.textContent =
-        'Contribution received! Pending organizer verification.';
+        isKpl?'Thank you! Your RSVP has been received for organizer verification.':'Contribution received! Pending organizer verification.';
 
       $('category').value = '';
       $('dish').value = '';
