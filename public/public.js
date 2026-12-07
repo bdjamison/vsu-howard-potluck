@@ -84,7 +84,38 @@ function applyEvent() {
 
   $('servings').value = isKpl ? '' : String(event.attendees);
   const servingHint = document.querySelector('#servings')?.nextElementSibling;
-  if (isKpl) intro.textContent = 'Beverages are provided by the Chapter and desserts by the host. Below are suggested dishes to help you plan your contribution. Other dishes are welcome!';
+  if (isKpl) {
+    intro.textContent = 'Need inspiration? Here are some traditional holiday favorites. Other prepared dishes are always welcome!';
+    const banner = el('div', '');
+    Object.assign(banner.style, {background:'#151515',color:'#fff',border:'1px solid #C5A253',borderRadius:'12px',padding:'16px',margin:'12px 0'});
+    const label = el('strong','','A MESSAGE FROM BROTHER SHEPHERD');
+    Object.assign(label.style,{color:'#E5BD65',fontSize:'12px',letterSpacing:'.06em'});
+    const headline = el('h3','','Come hungry. Bring a dish. Enjoy the fellowship!');
+    headline.style.margin='8px 0';
+    const message = el('p','','Our holiday dinner is always well attended, and people will be hungry! Brothers and guests are strongly encouraged to bring a prepared dish to share. Let’s make sure we have plenty of food for everyone.');
+    message.style.margin='0 0 12px';
+    const celebration = el('div','');
+    Object.assign(celebration.style,{display:'flex',flexWrap:'wrap',alignItems:'center',gap:'16px',borderTop:'1px solid #806B37',paddingTop:'12px'});
+    const stat = el('div','');
+    Object.assign(stat.style,{textAlign:'center',minWidth:'105px',color:'#E5BD65'});
+    const count = el('div','','—'); count.id='kplUniqueCount';
+    Object.assign(count.style,{fontSize:'38px',fontWeight:'800',lineHeight:'1.1'});
+    const countLabel=el('div','','CONFIRMED CONTRIBUTORS'); countLabel.style.fontSize='10px';
+    stat.append(count,countLabel);
+    const encouragement=el('div',''); encouragement.style.flex='1 1 180px';
+    const cheer=el('strong','','🎉 Brothers & Guests Stepping Up!');
+    const detail=el('div','','Loading confirmed contributions…'); detail.id='kplUniqueMessage'; detail.style.marginTop='4px';
+    encouragement.append(cheer,detail); const attendance=stat.cloneNode(true); attendance.firstChild.id='kplAttendanceCount'; attendance.lastChild.textContent='CONFIRMED ATTENDEES';
+    celebration.append(attendance,stat,encouragement);
+    banner.append(label,headline,message,celebration);
+    const sponsors=el('div','');
+    Object.assign(sponsors.style,{display:'grid',gridTemplateColumns:'repeat(auto-fit,minmax(min(100%, 180px),1fr))',gap:'8px',marginBottom:'12px'});
+    for(const [heading,description] of [['🥤 Beverages Covered','Courtesy of the Chapter'],['🍰 Desserts Covered','Sponsored by a local baker']]) {
+      const tile=el('div',''); Object.assign(tile.style,{border:'1px solid #C5A253',borderRadius:'9px',padding:'10px 12px'});
+      tile.append(el('strong','',heading),el('div','hint',description)); sponsors.append(tile);
+    }
+    intro.before(banner,sponsors);
+  }
   if (servingHint && isKpl) servingHint.textContent = 'Enter the number of portions you plan to bring.';
   else if (servingHint) servingHint.textContent = `${event.attendees} is a planning suggestion, not a requirement. Coordinate quantities based on your dish.`;
 
@@ -121,13 +152,21 @@ async function load() {
     const d = await r.json();
     latest = d.categories.filter(c => !isKpl || !['drink','dessert'].includes(c.id));
 
+    if (isKpl) {
+      const a=d.confirmedAttendees; $('kplAttendanceCount').textContent=Number.isInteger(a)&&a>=0?String(a):'—';
+      const n=d.uniqueConfirmedContributors;
+      $('kplUniqueCount').textContent=Number.isInteger(n)&&n>=0?String(n):'—';
+      $('kplUniqueMessage').textContent=Number.isInteger(n)&&n>=0
+        ? (n===0?'Be among the first to RSVP! Everyone is welcome, whether or not you bring a dish.':'Thank you to everyone who has signed up! Haven’t registered yet? Let us know you’re coming, with or without a dish.')
+        : 'Join the celebration and sign up to bring a dish!';
+    }
     const needs = $('needs');
     needs.replaceChildren();
 
     for (const c of latest) {
       if (isKpl) {
         const box = el('div', 'card');
-        box.append(el('strong', '', `${c.icon} ${c.name}`), el('p', 'hint', `Examples: ${KPL_DISH_EXAMPLES[c.id] || 'Other dishes welcome'}.`), el('div', 'metric', `${c.approved} contributor(s) confirmed`), el('div', 'hint', `${c.pending} contributor(s) pending`));
+        box.append(el('strong', '', `${c.icon} ${c.name}`), el('p', 'hint', `Examples: ${KPL_DISH_EXAMPLES[c.id] || 'Other dishes welcome'}.`), el('div', 'metric', `${c.approved} contributor(s) confirmed`));
         needs.append(box);
         continue;
       }
@@ -225,7 +264,12 @@ async function load() {
           : ' — Goal met';
 
       sel.add(
-        new Option(`${c.name}${status}`, c.id)
+        new Option(
+          isKpl && KPL_DISH_EXAMPLES[c.id]
+            ? `${c.name.toUpperCase()} — ${KPL_DISH_EXAMPLES[c.id]}`
+            : `${c.name}${status}`,
+          c.id
+        )
       );
     }
 
@@ -233,6 +277,7 @@ async function load() {
     tip();
 
   } catch (e) {
+    if (isKpl) { $('kplAttendanceCount').textContent='—'; $('kplUniqueCount').textContent='—'; $('kplUniqueMessage').textContent='Contributor count temporarily unavailable. Please refresh.'; }
     $('needs').textContent =
       'Unable to load food needs. Please refresh.';
 
@@ -241,12 +286,51 @@ async function load() {
   }
 }
 
+function renderKplCategoryPicker() {
+  const sel = $('category');
+  let picker = $('kplCategoryPicker');
+  if (!picker) {
+    picker = el('details');
+    picker.id = 'kplCategoryPicker';
+    picker.style.cssText = 'border:1px solid #c5a253;border-radius:10px;padding:12px;margin-bottom:8px;';
+    sel.before(picker);
+    // Keep native control available for required-field validation and keyboard use.
+    sel.style.cssText = 'position:absolute;width:1px;height:1px;opacity:0;';
+    sel.addEventListener('focus', () => picker.querySelector('summary')?.focus());
+    sel.addEventListener('invalid', () => { picker.open = true; picker.querySelector('summary')?.focus(); });
+    document.addEventListener('click', e => { if (!picker.contains(e.target)) picker.open = false; });
+    picker.addEventListener('keydown', e => { if (e.key === 'Escape') { picker.open = false; picker.querySelector('summary')?.focus(); } });
+  }
+  const summary = el('summary');
+  summary.style.cssText = 'cursor:pointer;overflow-wrap:anywhere;';
+  const chosen = latest.find(c => c.id === sel.value);
+  summary.append(el('strong', '', chosen ? chosen.name.toUpperCase() : 'Choose category'));
+  if (chosen) summary.append(document.createTextNode(' — ' + (KPL_DISH_EXAMPLES[chosen.id] || '')));
+  picker.replaceChildren(summary);
+  for (const opt of sel.options) {
+    const c = latest.find(x => x.id === opt.value);
+    const button = el('button');
+    button.type = 'button';
+    button.style.cssText = 'display:block;width:100%;text-align:left;white-space:normal;background:#fff;color:#111;border:0;border-top:1px solid #ddd;border-radius:0;padding:10px 4px;font:inherit;cursor:pointer;';
+    button.append(el('strong', '', c ? c.name.toUpperCase() : 'Choose category'));
+    if (c) button.append(document.createTextNode(' — ' + (KPL_DISH_EXAMPLES[c.id] || '')));
+    button.setAttribute('aria-pressed', String(opt.value === sel.value));
+    button.addEventListener('click', () => {
+      sel.value = opt.value;
+      sel.dispatchEvent(new Event('change', {bubbles:true}));
+      picker.open = false;
+      picker.querySelector('summary').focus();
+    });
+    picker.append(button);
+  }
+}
+
 function tip() {
   const c = latest.find(
     x => x.id === $('category').value
   );
 
-  if (isKpl) { $('categoryTip').textContent = c ? `Examples: ${KPL_DISH_EXAMPLES[c.id] || 'Other dishes welcome'}. Other dishes are welcome!` : ''; return; }
+  if (isKpl) { renderKplCategoryPicker(); $('categoryTip').textContent = c ? `Examples: ${KPL_DISH_EXAMPLES[c.id] || 'Other dishes welcome'}. Other dishes are welcome!` : ''; return; }
   $('categoryTip').textContent = !c
     ? ''
     : c.shortage
@@ -258,7 +342,27 @@ function tip() {
         : 'Contributor goal met. More contributions are welcome!';
 }
 
+function setupRsvpChoice(){
+  const f=$('signup');
+  f.parentElement.querySelector('h2').textContent='Join Us for the Holiday Dinner!';
+  f.querySelector('p.hint').textContent='Everyone is welcome! Please RSVP even if you are not bringing a dish. Use the same email for additional dishes.';
+  const category=$('category');
+  const label=f.querySelector('label[for=category]');
+  const end=$('servings').nextElementSibling;
+  const fields=el('div');
+  label.before(fields);
+  let node=fields.nextElementSibling;
+  while(node){const next=node.nextElementSibling;fields.append(node);if(node===end)break;node=next;}
+  const prompt=el('label','','Will you be bringing a dish? *');prompt.htmlFor='kplRsvpChoice';
+  const choice=el('select');choice.id='kplRsvpChoice';choice.required=true;
+  choice.add(new Option('Choose an option',''));choice.add(new Option("I'm bringing a dish",'food'));choice.add(new Option('Not bringing an item','none'));
+  fields.before(prompt,choice);
+  const update=()=>{const show=choice.value==='food';fields.hidden=!show;for(const x of [category,$('dish'),$('servings')]){x.disabled=!show;x.required=show;}};
+  choice.addEventListener('change',update);update();
+  f.querySelector('button[type=submit]').textContent='Submit My RSVP';
+}
 if (applyEvent()) {
+  if(isKpl)setupRsvpChoice();
   $('category').addEventListener('change', tip);
 
   $('signup').addEventListener('submit', async e => {
@@ -300,6 +404,7 @@ if (applyEvent()) {
         throw Error('Enter a valid 10-digit U.S. mobile number');
       }
 
+      if(isKpl && $('kplRsvpChoice').value==='none'){payload.category='attendance-only';payload.dish='Not bringing an item';payload.servings=0;}
       payload.email = email;
       payload.phone =
         `${digits.slice(0, 3)}-` +
@@ -325,7 +430,7 @@ if (applyEvent()) {
 
       message.className = 'ok';
       message.textContent =
-        'Contribution received! Pending organizer verification.';
+        isKpl?'Thank you! Your RSVP has been received for organizer verification.':'Contribution received! Pending organizer verification.';
 
       $('category').value = '';
       $('dish').value = '';
